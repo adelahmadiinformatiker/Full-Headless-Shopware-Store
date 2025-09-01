@@ -1,4 +1,4 @@
-// backend/services/cartService.js
+// storefront\backend\services\cartService.js
 import axios from "axios";
 import dotenv from "dotenv";
 dotenv.config({ silent: true });
@@ -62,28 +62,94 @@ async function callShopware(method, url, { headers, data } = {}) {
   }
 }
 
-// === Public API ===
+// ───────────────────────── Get current cart
+export async function getCart(contextToken) {
+  const url = `${SHOPWARE_API_BASE}/checkout/cart`;
+  const res = await callShopware("get", url, {
+    headers: buildHeaders(contextToken),
+  });
+  return res.data; // Cart object
+}
 
-// Add a product line item to cart
-export async function addItemToCart(contextToken, productId, quantity = 1) {
+// ───────────────────────── Add or Update Cart Line Items
+export async function addItemToCart(contextToken, identifier, quantity = 1) {
   const url = `${SHOPWARE_API_BASE}/checkout/cart/line-item`;
-  const payload = {
-    items: [
-      {
-        type: "product",
-        referencedId: productId,
-        quantity: Number(quantity) || 1,
-      },
-    ],
-  };
-  const res = await callShopware("post", url, {
+
+  if (!identifier) {
+    throw new Error("[cartService] Missing identifier for add/update");
+  }
+
+  console.log("[cartService] addItemToCart() →", { identifier, quantity });
+
+  let itemPayload;
+
+  if (
+    typeof identifier === "object" &&
+    identifier.id &&
+    /^[0-9a-fA-F-]{36}$/.test(identifier.id)
+  ) {
+    // Object with UUID → treat as update
+    console.log(
+      "[cartService] Treating identifier OBJECT as lineItemId (update)"
+    );
+
+    // 🔎 Debug logs
+    console.log("[DEBUG] identifier object:", identifier);
+    console.log("[DEBUG] chosen quantity (final!):", quantity);
+
+    itemPayload = {
+      id: identifier.id,
+      type: "product", // must always be product for Shopware
+      // quantity here MUST be the FINAL number (e.g. 54, not +1)
+      quantity: Number(quantity),
+    };
+  } else if (typeof identifier === "object") {
+    // Full item object
+    console.log("[cartService] Treating identifier as full item object");
+    itemPayload = {
+      ...identifier,
+      type: identifier.type || "product",
+      quantity: Number(identifier.quantity ?? quantity) || 1,
+    };
+  } else if (/^[0-9a-fA-F-]{36}$/.test(identifier)) {
+    // Plain UUID string → update
+    console.log("[cartService] Treating identifier as lineItemId (update)");
+
+    // 🔎 Debug logs
+    console.log("[DEBUG] plain UUID quantity (final!):", quantity);
+
+    itemPayload = {
+      id: identifier,
+      type: "product",
+      quantity: Number(quantity),
+    };
+  } else {
+    // ProductId → add new line item
+    console.log("[cartService] Treating identifier as productId (add)");
+    itemPayload = {
+      type: "product",
+      referencedId: identifier,
+      quantity: Number(quantity) || 1,
+    };
+  }
+
+  const payload = { items: [itemPayload] };
+  console.log(
+    "[cartService] addItemToCart payload:",
+    JSON.stringify(payload, null, 2)
+  );
+
+  const method = itemPayload.id ? "patch" : "post";
+
+  const res = await callShopware(method, url, {
     headers: buildHeaders(contextToken),
     data: payload,
   });
+
+  console.log("[cartService] ✅ Shopware response received");
   return res.data; // Shopware returns the updated cart
 }
-
-// Remove a line item from cart (Shopware standard delete endpoint)
+// ───────────────────────── Remove a line item from cart
 export async function removeItemFromCart(contextToken, lineItemId) {
   const url = `${SHOPWARE_API_BASE}/checkout/cart/line-item/delete`;
   const payload = { ids: [lineItemId] };
@@ -94,11 +160,11 @@ export async function removeItemFromCart(contextToken, lineItemId) {
   return res.data; // Updated cart
 }
 
-// Get current cart
-export async function getCart(contextToken) {
+// ───────────────────────── Clear Cart
+export async function clearCart(contextToken) {
   const url = `${SHOPWARE_API_BASE}/checkout/cart`;
-  const res = await callShopware("get", url, {
+  const res = await callShopware("delete", url, {
     headers: buildHeaders(contextToken),
   });
-  return res.data; // Cart object
+  return res.data; // Updated (empty) cart
 }

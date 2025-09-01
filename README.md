@@ -4,6 +4,18 @@
 
 # 📘 README: Local Domain & SSH Setup for Shopware (`shopware.local`)
 
+## Frontstor
+
+### Delete Cart
+
+```bash
+localStorage.removeItem('guestCart');
+localStorage.removeItem('contextToken');
+location.reload();
+```
+
+## Management
+
 ### 1) Backend
 
 ```bash
@@ -533,7 +545,7 @@ frontend-headless/
 
 ---
 
-## 🔗 API Endpoints Overview _(reflect current routes used by the Admin UI)_
+## 🔗 API Endpoints Overview ]
 
 | Endpoint                       | Method | Purpose                           |
 | ------------------------------ | ------ | --------------------------------- |

@@ -1,7 +1,7 @@
-// backend/routes/products.js
+// storefront\backend\routes\productsRoutes.js
 import express from "express";
 import { ensureContextToken } from "../middlewares/contextToken.js";
-import { fetchProducts } from "../services/shopwareStore.service.js";
+import { fetchProducts } from "../services/storeService.js";
 
 const router = express.Router();
 

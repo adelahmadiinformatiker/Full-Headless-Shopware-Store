@@ -1,6 +1,7 @@
 // backend/middlewares/contextToken.js
 import axios from "axios";
 
+// Middleware to ensure a valid sw-context-token is present
 export async function ensureContextToken(req, res, next) {
   const cookieName = "sw-context-token";
   const base =
@@ -9,6 +10,9 @@ export async function ensureContextToken(req, res, next) {
     process.env.SALES_CHANNEL_ACCESS_KEY || process.env.SHOPWARE_ACCESS_KEY;
 
   try {
+    // console.log("[ensureContextToken] headers:", req.headers);
+    // console.log("[ensureContextToken] cookies:", req.cookies);
+
     // ✅ 1) Prefer header token
     let token =
       req.get("sw-context-token") ||
@@ -34,6 +38,11 @@ export async function ensureContextToken(req, res, next) {
     next();
   } catch (err) {
     err.status = err.response?.status || 500;
+    console.error(
+      "[ensureContextToken] failed to resolve context token:",
+      err.message
+    );
+
     next(err);
   }
 }

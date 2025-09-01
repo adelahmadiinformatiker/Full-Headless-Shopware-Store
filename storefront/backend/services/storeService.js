@@ -1,4 +1,4 @@
-// backend/services/shopwareStore.service.js
+// storefront\backend\services\storeService.js
 import axios from "axios";
 
 const API_BASE =
